@@ -30,3 +30,110 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.7);
 }
+
+/* Industrial AI Login: Top -> Bottom GPU-composited data stream animations */
+@keyframes dataStreamFall {
+  0% {
+    transform: translate3d(0, -25%, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(0, 115vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes scanBeamFall {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.35;
+  }
+  80% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translate3d(0, 110vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes particleFall {
+  0% {
+    transform: translate3d(0, -10vh, 0) scale(0.85);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(0, 105vh, 0) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes nodePulse {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes gridDriftDown {
+  0% {
+    transform: translate3d(0, -56px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-data-stream {
+  animation: dataStreamFall linear infinite;
+  will-change: transform, opacity;
+}
+
+.animate-scan-beam {
+  animation: scanBeamFall 14s linear infinite;
+  will-change: transform, opacity;
+}
+
+.animate-particle-fall {
+  animation: particleFall linear infinite;
+  will-change: transform, opacity;
+}
+
+.animate-node-pulse {
+  animation: nodePulse 3.6s ease-in-out infinite;
+}
+
+.animate-grid-fall {
+  animation: gridDriftDown 10s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-data-stream,
+  .animate-scan-beam,
+  .animate-particle-fall,
+  .animate-node-pulse,
+  .animate-grid-fall {
+    animation: none;
+  }
+}

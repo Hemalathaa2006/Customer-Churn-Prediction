@@ -18,6 +18,7 @@ It starts immediately in **Demo Mode** with a realistic 7,043-customer telecommu
 
 ## Features
 
+- **Secure Control Center Login & Profile Management**: Industrial AI login portal with protected dashboard routes, interactive header profile menu, editable administrator profile (`Name`, `Email`, `Last Login`), and working logout.
 - **Executive Dashboard**: KPI cards (Total Customers, Churn Rate, High Risk, Revenue at Risk), interactive charts, and recent high-risk customer alerts.
 - **Customer Data Manager**: Drag-and-drop CSV upload, missing-value and column-type quality summary, search, filtering, sorting, pagination, and a detailed Customer Profile view.
 - **Single & Batch Churn Prediction**: Score an individual customer in real time or upload a multi-customer CSV to score hundreds of accounts and export results as CSV.
@@ -57,9 +58,9 @@ customer-churn-prediction/
 ├── frontend/
 │   ├── src/
 │   │   ├── components/      # Sidebar, Header, StatCard, ChartCard, RiskBadge, Loading, Modal
-│   │   ├── pages/           # Dashboard, Customers, PredictChurn, DataExplorer, Analytics,
-│   │   │                    # ModelPerformance, Explainability, BusinessInsights, Reports, Settings
-│   │   ├── services/api.js  # Backend REST client with friendly error handling
+│   │   ├── pages/           # Login, Profile, Dashboard, Customers, PredictChurn, DataExplorer,
+│   │   │                    # Analytics, ModelPerformance, Explainability, BusinessInsights, Reports, Settings
+│   │   ├── services/        # api.js (REST client) & auth.js (demo session & profile state)
 │   │   ├── data/demoData.js # Default form presets & explorer column metadata
 │   │   ├── App.jsx
 │   │   └── main.jsx
@@ -82,6 +83,18 @@ customer-churn-prediction/
 2. **Training & Selection (`model.py`)**: Uses an 80/20 stratified train/test split to evaluate **Logistic Regression**, **Decision Tree**, and **Random Forest**, automatically selecting the model with the highest **ROC-AUC** score.
 3. **Explainability (`prediction.py`)**: Uses **SHAP** (`LinearExplainer` or `TreeExplainer`) to compute per-customer feature attributions and aggregates encoded columns back to human-readable attribute names.
 4. **Retention Engine (`prediction.py`)**: Combines churn risk tier and customer attributes (e.g., month-to-month contract, high monthly charges, short tenure, missing tech support) into actionable recommendations.
+
+---
+
+## Authentication (Demo Mode)
+
+All main application pages (`/dashboard`, `/customers`, `/predict`, `/explorer`, `/analytics`, `/model-performance`, `/explainability`, `/business-insights`, `/reports`, `/profile`, `/settings`) are protected routes that require signing in at `/login`.
+
+- **Demo Administrator Email**: `administrator@churnintel.com`
+- **Demo Administrator Password**: `ChurnIntel@2026`
+- **Account Role**: `Business Analyst`
+
+> **Note:** Authentication is implemented in [`frontend/src/services/auth.js`](frontend/src/services/auth.js) as a beginner-friendly demo session manager (`localStorage` when **Remember me** is checked, `sessionStorage` otherwise). It is cleanly separated so a real backend JWT/OAuth endpoint can replace it later.
 
 ---
 

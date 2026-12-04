@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
   BrowserRouter,
+  Navigate,
   Route,
   Routes,
   useLocation,
+  useNavigate,
 } from 'react-router-dom';
 import { CheckCircle2, AlertCircle, X } from 'lucide-react';
 import Sidebar from './components/Sidebar';
@@ -18,25 +20,170 @@ import Explainability from './pages/Explainability';
 import BusinessInsights from './pages/BusinessInsights';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
+import Profile from './pages/Profile';
+import Login from './pages/Login';
 import { api } from './services/api';
+import { getCurrentUser, logoutSession } from './services/auth';
 
 const PAGE_META = {
   '/': { title: 'Dashboard', breadcrumb: 'Overview' },
+  '/dashboard': { title: 'Dashboard', breadcrumb: 'Overview' },
   '/customers': { title: 'Customers', breadcrumb: 'Customer Data' },
   '/predict': { title: 'Predict Churn', breadcrumb: 'Single & Batch Scoring' },
+  '/predict-churn': { title: 'Predict Churn', breadcrumb: 'Single & Batch Scoring' },
   '/explorer': { title: 'Data Explorer', breadcrumb: 'Interactive Exploration' },
+  '/data-explorer': { title: 'Data Explorer', breadcrumb: 'Interactive Exploration' },
   '/analytics': { title: 'Analytics', breadcrumb: 'Churn Patterns' },
   '/models': { title: 'Model Performance', breadcrumb: 'ML Evaluation' },
+  '/model-performance': { title: 'Model Performance', breadcrumb: 'ML Evaluation' },
   '/explainability': { title: 'Explainability', breadcrumb: 'SHAP Insights' },
   '/insights': { title: 'Business Insights', breadcrumb: 'Retention Strategy' },
+  '/business-insights': { title: 'Business Insights', breadcrumb: 'Retention Strategy' },
   '/reports': { title: 'Reports', breadcrumb: 'Executive Exports' },
+  '/profile': { title: 'Administrator Profile', breadcrumb: 'Account' },
+  '/profile/edit': { title: 'Edit Profile', breadcrumb: 'Account' },
   '/settings': { title: 'Settings', breadcrumb: 'Configuration' },
 };
 
-function AppShell() {
+function ProtectedShell({
+  user,
+  onUserUpdate,
+  onLogout,
+  darkMode,
+  onToggleDarkMode,
+  datasetInfo,
+  onRefreshStatus,
+  onNotify,
+}) {
   const location = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  const handleLoadDemo = async () => {
+    try {
+      const res = await api.loadDemoData();
+      onNotify(res.message, 'success');
+      onRefreshStatus();
+    } catch (err) {
+      onNotify(err.message, 'error');
+    }
+  };
+
+  const meta = PAGE_META[location.pathname] || PAGE_META['/dashboard'];
+
+  return (
+    <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <Sidebar
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Header
+          title={meta.title}
+          breadcrumb={meta.breadcrumb}
+          isDemo={datasetInfo.isDemo}
+          datasetName={datasetInfo.datasetName}
+          darkMode={darkMode}
+          onToggleDarkMode={onToggleDarkMode}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          onLoadDemo={handleLoadDemo}
+          user={user}
+          onLogout={onLogout}
+        />
+
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+          <Routes>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route
+              path="/dashboard"
+              element={
+                <Dashboard
+                  onNotify={onNotify}
+                  onDatasetChange={onRefreshStatus}
+                />
+              }
+            />
+            <Route
+              path="/customers"
+              element={
+                <Customers
+                  onNotify={onNotify}
+                  onDatasetChange={onRefreshStatus}
+                />
+              }
+            />
+            <Route
+              path="/predict"
+              element={<PredictChurn onNotify={onNotify} />}
+            />
+            <Route
+              path="/predict-churn"
+              element={<PredictChurn onNotify={onNotify} />}
+            />
+            <Route path="/explorer" element={<DataExplorer />} />
+            <Route path="/data-explorer" element={<DataExplorer />} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route
+              path="/models"
+              element={<ModelPerformance onNotify={onNotify} />}
+            />
+            <Route
+              path="/model-performance"
+              element={<ModelPerformance onNotify={onNotify} />}
+            />
+            <Route path="/explainability" element={<Explainability />} />
+            <Route path="/insights" element={<BusinessInsights />} />
+            <Route path="/business-insights" element={<BusinessInsights />} />
+            <Route path="/reports" element={<Reports />} />
+            <Route
+              path="/profile"
+              element={
+                <Profile
+                  user={user}
+                  onUserUpdate={onUserUpdate}
+                  onNotify={onNotify}
+                />
+              }
+            />
+            <Route
+              path="/profile/edit"
+              element={
+                <Profile
+                  user={user}
+                  onUserUpdate={onUserUpdate}
+                  onNotify={onNotify}
+                />
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <Settings
+                  darkMode={darkMode}
+                  onToggleDarkMode={onToggleDarkMode}
+                  onNotify={onNotify}
+                  onDatasetChange={onRefreshStatus}
+                />
+              }
+            />
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function AppRouter() {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(() => getCurrentUser());
   const [darkMode, setDarkMode] = useState(() => {
     return localStorage.getItem('churn_theme') === 'dark';
   });
@@ -70,8 +217,10 @@ function AppShell() {
   };
 
   useEffect(() => {
-    refreshStatus();
-  }, []);
+    if (user) {
+      refreshStatus();
+    }
+  }, [user]);
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -80,86 +229,47 @@ function AppShell() {
     }, 4500);
   };
 
-  const handleLoadDemo = async () => {
-    try {
-      const res = await api.loadDemoData();
-      showToast(res.message, 'success');
-      refreshStatus();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+  const handleLoginSuccess = (authenticatedUser) => {
+    setUser(authenticatedUser);
+    refreshStatus();
   };
 
-  const meta = PAGE_META[location.pathname] || PAGE_META['/'];
+  const handleLogout = () => {
+    logoutSession();
+    setUser(null);
+    navigate('/login', { replace: true });
+    showToast('Signed out successfully.', 'success');
+  };
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <Sidebar
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
-      />
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header
-          title={meta.title}
-          breadcrumb={meta.breadcrumb}
-          isDemo={datasetInfo.isDemo}
-          datasetName={datasetInfo.datasetName}
-          darkMode={darkMode}
-          onToggleDarkMode={() => setDarkMode((d) => !d)}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          onLoadDemo={handleLoadDemo}
+    <>
+      <Routes>
+        <Route
+          path="/login"
+          element={
+            user ? (
+              <Navigate to="/dashboard" replace />
+            ) : (
+              <Login onLoginSuccess={handleLoginSuccess} />
+            )
+          }
         />
-
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <Dashboard
-                  onNotify={showToast}
-                  onDatasetChange={refreshStatus}
-                />
-              }
+        <Route
+          path="/*"
+          element={
+            <ProtectedShell
+              user={user}
+              onUserUpdate={setUser}
+              onLogout={handleLogout}
+              darkMode={darkMode}
+              onToggleDarkMode={() => setDarkMode((d) => !d)}
+              datasetInfo={datasetInfo}
+              onRefreshStatus={refreshStatus}
+              onNotify={showToast}
             />
-            <Route
-              path="/customers"
-              element={
-                <Customers
-                  onNotify={showToast}
-                  onDatasetChange={refreshStatus}
-                />
-              }
-            />
-            <Route
-              path="/predict"
-              element={<PredictChurn onNotify={showToast} />}
-            />
-            <Route path="/explorer" element={<DataExplorer />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route
-              path="/models"
-              element={<ModelPerformance onNotify={showToast} />}
-            />
-            <Route path="/explainability" element={<Explainability />} />
-            <Route path="/insights" element={<BusinessInsights />} />
-            <Route path="/reports" element={<Reports />} />
-            <Route
-              path="/settings"
-              element={
-                <Settings
-                  darkMode={darkMode}
-                  onToggleDarkMode={() => setDarkMode((d) => !d)}
-                  onNotify={showToast}
-                  onDatasetChange={refreshStatus}
-                />
-              }
-            />
-          </Routes>
-        </main>
-      </div>
+          }
+        />
+      </Routes>
 
       {/* Toast Notification */}
       {toast && (
@@ -186,14 +296,14 @@ function AppShell() {
           </button>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
 export default function App() {
   return (
     <BrowserRouter>
-      <AppShell />
+      <AppRouter />
     </BrowserRouter>
   );
 }

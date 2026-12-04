@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
@@ -11,6 +11,7 @@ import {
   Lightbulb,
   FileText,
   Settings,
+  UserCheck,
   ChevronLeft,
   ChevronRight,
   ShieldAlert,
@@ -21,25 +22,51 @@ const NAV_GROUPS = [
   {
     title: 'MAIN',
     items: [
-      { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+      { to: '/dashboard', aliases: ['/'], label: 'Dashboard', icon: LayoutDashboard },
       { to: '/customers', label: 'Customers', icon: Users },
-      { to: '/predict', label: 'Predict Churn', icon: Sparkles },
-      { to: '/explorer', label: 'Data Explorer', icon: Compass },
+      {
+        to: '/predict',
+        aliases: ['/predict-churn'],
+        label: 'Predict Churn',
+        icon: Sparkles,
+      },
+      {
+        to: '/explorer',
+        aliases: ['/data-explorer'],
+        label: 'Data Explorer',
+        icon: Compass,
+      },
     ],
   },
   {
     title: 'ANALYSIS',
     items: [
       { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-      { to: '/models', label: 'Model Performance', icon: Cpu },
+      {
+        to: '/models',
+        aliases: ['/model-performance'],
+        label: 'Model Performance',
+        icon: Cpu,
+      },
       { to: '/explainability', label: 'Explainability', icon: BrainCircuit },
-      { to: '/insights', label: 'Business Insights', icon: Lightbulb },
+      {
+        to: '/insights',
+        aliases: ['/business-insights'],
+        label: 'Business Insights',
+        icon: Lightbulb,
+      },
     ],
   },
   {
     title: 'OTHER',
     items: [
       { to: '/reports', label: 'Reports', icon: FileText },
+      {
+        to: '/profile',
+        aliases: ['/profile/edit'],
+        label: 'Profile',
+        icon: UserCheck,
+      },
       { to: '/settings', label: 'Settings', icon: Settings },
     ],
   },
@@ -51,6 +78,8 @@ export default function Sidebar({
   mobileOpen,
   onCloseMobile,
 }) {
+  const location = useLocation();
+
   const renderNavContent = (isMobile = false) => (
     <div className="flex h-full flex-col justify-between bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
       <div>
@@ -112,16 +141,18 @@ export default function Sidebar({
                     <li key={item.to}>
                       <NavLink
                         to={item.to}
-                        end={item.to === '/'}
                         onClick={isMobile ? onCloseMobile : undefined}
                         title={collapsed && !isMobile ? item.label : undefined}
-                        className={({ isActive }) =>
-                          `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
-                            isActive
+                        className={({ isActive }) => {
+                          const active =
+                            isActive ||
+                            (item.aliases && item.aliases.includes(location.pathname));
+                          return `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                            active
                               ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 shadow-sm ring-1 ring-indigo-200/70 dark:ring-indigo-800/60'
                               : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
-                          } ${collapsed && !isMobile ? 'justify-center px-2' : ''}`
-                        }
+                          } ${collapsed && !isMobile ? 'justify-center px-2' : ''}`;
+                        }}
                       >
                         <Icon className="h-4.5 w-4.5 shrink-0" />
                         {(!collapsed || isMobile) && (
