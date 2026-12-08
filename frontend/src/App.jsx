@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -24,6 +24,22 @@ import Profile from './pages/Profile';
 import Login from './pages/Login';
 import { api } from './services/api';
 import { getCurrentUser, logoutSession } from './services/auth';
+
+const READ_NOTIFS_KEY = 'churnintel_read_notifications';
+const DISMISSED_NOTIFS_KEY = 'churnintel_dismissed_notifications';
+
+function loadStoredIdSet(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? new Set(JSON.parse(raw)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveStoredIdSet(key, set) {
+  localStorage.setItem(key, JSON.stringify([...set]));
+}
 
 const PAGE_META = {
   '/': { title: 'Dashboard', breadcrumb: 'Overview' },
@@ -54,6 +70,12 @@ function ProtectedShell({
   datasetInfo,
   onRefreshStatus,
   onNotify,
+  notifications,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
+  onDismissNotification,
+  onClearAllNotifications,
+  onRefreshNotifications,
 }) {
   const location = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -62,16 +84,6 @@ function ProtectedShell({
   if (!user) {
     return <Navigate to="/login" replace />;
   }
-
-  const handleLoadDemo = async () => {
-    try {
-      const res = await api.loadDemoData();
-      onNotify(res.message, 'success');
-      onRefreshStatus();
-    } catch (err) {
-      onNotify(err.message, 'error');
-    }
-  };
 
   const meta = PAGE_META[location.pathname] || PAGE_META['/dashboard'];
 
@@ -93,9 +105,14 @@ function ProtectedShell({
           darkMode={darkMode}
           onToggleDarkMode={onToggleDarkMode}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          onLoadDemo={handleLoadDemo}
           user={user}
           onLogout={onLogout}
+          notifications={notifications}
+          onMarkNotificationRead={onMarkNotificationRead}
+          onMarkAllNotificationsRead={onMarkAllNotificationsRead}
+          onDismissNotification={onDismissNotification}
+          onClearAllNotifications={onClearAllNotifications}
+          onRefreshNotifications={onRefreshNotifications}
         />
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
@@ -167,7 +184,7 @@ function ProtectedShell({
               element={
                 <Settings
                   darkMode={darkMode}
-                  onToggleDarkMode={onToggleDarkMode}
+                  onToggleDarkMode={() => setDarkMode((d) => !d)}
                   onNotify={onNotify}
                   onDatasetChange={onRefreshStatus}
                 />
@@ -191,6 +208,7 @@ function AppRouter() {
     isDemo: true,
     datasetName: 'Customer Churn Dataset',
   });
+  const [notifications, setNotifications] = useState([]);
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
@@ -204,29 +222,152 @@ function AppRouter() {
     }
   }, [darkMode]);
 
-  const refreshStatus = () => {
-    api
-      .getDatasetStatus()
-      .then((res) => {
-        setDatasetInfo({
-          isDemo: res.is_demo,
-          datasetName: res.dataset_name,
-        });
-      })
-      .catch(() => {});
-  };
+  const buildSystemNotifications = useCallback((statusRes, dashRes, healthRes) => {
+    const readIds = loadStoredIdSet(READ_NOTIFS_KEY);
+    const dismissedIds = loadStoredIdSet(DISMISSED_NOTIFS_KEY);
+
+    const kpis = dashRes?.kpis;
+    const quality = statusRes?.quality;
+    const items = [];
+
+    if (kpis) {
+      items.push({
+        id: 'sys-high-risk',
+        type: 'high',
+        title: `${kpis.high_risk_customers.toLocaleString()} High-Risk Customers`,
+        message: `$${Math.round(kpis.revenue_at_risk).toLocaleString()}/mo recurring revenue requires proactive retention outreach.`,
+        timeLabel: 'Live risk scan',
+        link: '/customers',
+      });
+
+      items.push({
+        id: 'sys-churn-rate',
+        type: 'warning',
+        title: `Overall Churn Rate: ${kpis.churn_rate}%`,
+        message: 'Review prioritized retention recommendations to protect at-risk cohorts.',
+        timeLabel: 'Analytics summary',
+        link: '/business-insights',
+      });
+    }
+
+    if (healthRes?.selected_model && kpis) {
+      items.push({
+        id: 'sys-model-ready',
+        type: 'info',
+        title: `AI Engine Ready (${healthRes.selected_model})`,
+        message: `Scored ${kpis.total_customers.toLocaleString()} customer profiles with SHAP explainability.`,
+        timeLabel: 'Model pipeline',
+        link: '/model-performance',
+      });
+    }
+
+    if (quality?.columns_with_missing > 0) {
+      items.push({
+        id: 'sys-data-quality',
+        type: 'info',
+        title: 'Data Quality Check Completed',
+        message: `${quality.columns_with_missing} column(s) had ${quality.total_missing_values} missing values auto-handled cleanly.`,
+        timeLabel: 'Dataset check',
+        link: '/customers',
+      });
+    }
+
+    return items
+      .filter((item) => !dismissedIds.has(item.id))
+      .map((item) => ({ ...item, read: readIds.has(item.id) }));
+  }, []);
+
+  const refreshStatus = useCallback(async () => {
+    try {
+      const [statusRes, dashRes, healthRes] = await Promise.all([
+        api.getDatasetStatus(),
+        api.getDashboard().catch(() => null),
+        api.health().catch(() => null),
+      ]);
+      setDatasetInfo({
+        isDemo: statusRes.is_demo,
+        datasetName: statusRes.dataset_name,
+      });
+
+      const sysItems = buildSystemNotifications(statusRes, dashRes, healthRes);
+      setNotifications((prev) => {
+        const activityItems = prev.filter((n) => !n.id.startsWith('sys-'));
+        return [...activityItems, ...sysItems];
+      });
+    } catch {
+      // Keep UI functional even if backend poll fails transiently
+    }
+  }, [buildSystemNotifications]);
 
   useEffect(() => {
     if (user) {
       refreshStatus();
     }
-  }, [user]);
+  }, [user, refreshStatus]);
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
     setTimeout(() => {
       setToast((prev) => (prev?.message === message ? null : prev));
     }, 4500);
+
+    // Also log action into the notification center so users can review recent activity
+    const newId = `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const nowTime = new Date().toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    setNotifications((prev) => [
+      {
+        id: newId,
+        type: type === 'error' ? 'error' : 'success',
+        title: type === 'error' ? 'Action Failed' : 'System Activity',
+        message,
+        timeLabel: nowTime,
+        read: false,
+      },
+      ...prev.slice(0, 14),
+    ]);
+  };
+
+  const handleMarkNotificationRead = (id) => {
+    const readIds = loadStoredIdSet(READ_NOTIFS_KEY);
+    readIds.add(id);
+    saveStoredIdSet(READ_NOTIFS_KEY, readIds);
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+    );
+  };
+
+  const handleMarkAllNotificationsRead = () => {
+    const readIds = loadStoredIdSet(READ_NOTIFS_KEY);
+    notifications.forEach((n) => readIds.add(n.id));
+    saveStoredIdSet(READ_NOTIFS_KEY, readIds);
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
+  const handleDismissNotification = (id) => {
+    if (id.startsWith('sys-')) {
+      const dismissedIds = loadStoredIdSet(DISMISSED_NOTIFS_KEY);
+      dismissedIds.add(id);
+      saveStoredIdSet(DISMISSED_NOTIFS_KEY, dismissedIds);
+    }
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  };
+
+  const handleClearAllNotifications = () => {
+    const dismissedIds = loadStoredIdSet(DISMISSED_NOTIFS_KEY);
+    notifications.forEach((n) => {
+      if (n.id.startsWith('sys-')) dismissedIds.add(n.id);
+    });
+    saveStoredIdSet(DISMISSED_NOTIFS_KEY, dismissedIds);
+    setNotifications([]);
+  };
+
+  const handleRefreshNotifications = async () => {
+    localStorage.removeItem(DISMISSED_NOTIFS_KEY);
+    localStorage.removeItem(READ_NOTIFS_KEY);
+    await refreshStatus();
   };
 
   const handleLoginSuccess = (authenticatedUser) => {
@@ -238,7 +379,12 @@ function AppRouter() {
     logoutSession();
     setUser(null);
     navigate('/login', { replace: true });
-    showToast('Signed out successfully.', 'success');
+    setToast({ message: 'Signed out successfully.', type: 'success' });
+    setTimeout(() => {
+      setToast((prev) =>
+        prev?.message === 'Signed out successfully.' ? null : prev
+      );
+    }, 3500);
   };
 
   return (
@@ -266,6 +412,12 @@ function AppRouter() {
               datasetInfo={datasetInfo}
               onRefreshStatus={refreshStatus}
               onNotify={showToast}
+              notifications={notifications}
+              onMarkNotificationRead={handleMarkNotificationRead}
+              onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+              onDismissNotification={handleDismissNotification}
+              onClearAllNotifications={handleClearAllNotifications}
+              onRefreshNotifications={handleRefreshNotifications}
             />
           }
         />

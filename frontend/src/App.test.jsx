@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, beforeEach } from 'vitest';
 import RiskBadge from './components/RiskBadge';
 import StatCard from './components/StatCard';
+import Header from './components/Header';
 import Login from './pages/Login';
 import Profile from './pages/Profile';
 import {
@@ -112,5 +113,50 @@ describe('Demo Authentication & Profile', () => {
     fireEvent.click(screen.getByRole('button', { name: /Edit Profile/i }));
     expect(screen.getByLabelText('Role (Read-Only)')).toBeDisabled();
     expect(screen.getByRole('button', { name: /SAVE CHANGES/i })).toBeInTheDocument();
+  });
+
+  it('supports opening Notification Management, marking all read, and clearing alerts', () => {
+    let markedAll = false;
+    let cleared = false;
+    const mockNotifications = [
+      {
+        id: 'n1',
+        type: 'high',
+        title: '1,397 High-Risk Customers',
+        message: 'Retention outreach recommended',
+        timeLabel: 'Live scan',
+        read: false,
+      },
+    ];
+
+    render(
+      <MemoryRouter>
+        <Header
+          title="Dashboard"
+          breadcrumb="Overview"
+          isDemo={true}
+          datasetName="Customer Churn Dataset"
+          darkMode={false}
+          notifications={mockNotifications}
+          onMarkAllNotificationsRead={() => {
+            markedAll = true;
+          }}
+          onClearAllNotifications={() => {
+            cleared = true;
+          }}
+          user={{ name: 'Hema', email: 'administrator@churnintel.com', role: 'Business Analyst' }}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByLabelText('1 unread notifications')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+    expect(screen.getByText('1,397 High-Risk Customers')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Mark all read/i }));
+    expect(markedAll).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all notifications' }));
+    expect(cleared).toBe(true);
   });
 });
