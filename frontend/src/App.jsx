@@ -189,7 +189,7 @@ function AppRouter() {
   });
   const [datasetInfo, setDatasetInfo] = useState({
     isDemo: true,
-    datasetName: 'Demo Telco Dataset',
+    datasetName: 'Customer Churn Dataset',
   });
   const [toast, setToast] = useState(null);
 

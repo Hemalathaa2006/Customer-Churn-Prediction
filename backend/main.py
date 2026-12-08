@@ -69,7 +69,7 @@ class AppState:
         self.quality: Dict[str, Any] = {}
         self.model_report: Dict[str, Any] = {}
         self.is_demo: bool = True
-        self.dataset_name: str = "Demo Telco Dataset (customer_churn.csv)"
+        self.dataset_name: str = "Customer Churn Dataset (customer_churn.csv)"
         self.high_threshold: float = float(os.getenv("HIGH_RISK_THRESHOLD", "0.65"))
         self.medium_threshold: float = float(os.getenv("MEDIUM_RISK_THRESHOLD", "0.35"))
 
@@ -100,7 +100,7 @@ def _initialize_demo_and_models(force_retrain: bool = False) -> None:
     else:
         state.raw_df = load_demo_dataframe()
         state.is_demo = True
-        state.dataset_name = "Demo Telco Dataset (customer_churn.csv)"
+        state.dataset_name = "Customer Churn Dataset (customer_churn.csv)"
 
     state.quality = compute_data_quality(state.raw_df, state.is_demo, state.dataset_name)
 
@@ -418,7 +418,7 @@ def load_demo_dataset() -> Dict[str, Any]:
     remove_uploaded_dataframe()
     _initialize_demo_and_models(force_retrain=True)
     return {
-        "message": f"Demo dataset loaded — {len(state.raw_df):,} sample customers ready.",
+        "message": f"Default dataset loaded — {len(state.raw_df):,} customers ready.",
         "is_demo": True,
         "dataset_name": state.dataset_name,
         "quality": state.quality,

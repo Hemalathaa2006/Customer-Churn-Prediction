@@ -133,10 +133,10 @@ export default function Customers({ onNotify, onDatasetChange }) {
             {!isDemo && (
               <button
                 onClick={handleLoadDemo}
-                className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300"
+                className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
               >
                 <Database className="h-3 w-3" />
-                Load Demo Data
+                Reset Default Dataset
               </button>
             )}
           </div>
@@ -189,14 +189,8 @@ export default function Customers({ onNotify, onDatasetChange }) {
                 Dataset Quality Summary
               </h2>
             </div>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                isDemo
-                  ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-                  : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-              }`}
-            >
-              {isDemo ? 'Sample Demo Data' : 'Uploaded Dataset'}
+            <span className="rounded-full px-2.5 py-0.5 text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+              {isDemo ? 'Live Dataset' : 'Uploaded Dataset'}
             </span>
           </div>
 

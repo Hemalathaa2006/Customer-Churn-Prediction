@@ -113,17 +113,13 @@ export default function Header({
           />
         </form>
 
-        {/* Demo / Active Dataset Pill */}
+        {/* Active Dataset Pill */}
         <div
           title={datasetName}
-          className={`hidden sm:flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium border ${
-            isDemo
-              ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300'
-          }`}
+          className="hidden sm:flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium border border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300"
         >
           <Database className="h-3.5 w-3.5" />
-          <span>{isDemo ? 'Demo Mode' : 'Custom CSV'}</span>
+          <span>{isDemo ? 'Active Dataset' : 'Custom CSV'}</span>
         </div>
 
         {/* Theme Switcher */}
@@ -167,7 +163,7 @@ export default function Header({
                     }}
                     className="w-full rounded-lg bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-1.5 text-left font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60"
                   >
-                    Reload Demo Dataset & Models
+                    Refresh Dataset & Models
                   </button>
                 )}
               </div>
